@@ -63,6 +63,7 @@ If there are no valid pairs in the picker range, display an input error and do n
 The UI also needs to provide a non-empty text input to be used as the event name (`SUMMARY`) in every ICS shift event. The value must contain at least one non-whitespace character. Default event name is "BD".
 Changing the event name must not rebuild calendar files on every keystroke. Debounce event-name updates: wait until the user has stopped typing for 500 ms, then validate the value and refresh the available downloads once. Reset the timer whenever another input event occurs. Changes to the month-and-year picker may refresh downloads immediately.
 Each event should have start and end dates set in "Europe/Riga" time zone explicitly.
+Allow users to optionally include branch location data in every event's `GEO` property and `LOCATION` text. Google Calendar reproducibly ignores `GEO` when importing ICS files, so emit both for interoperability: `GEO` carries structured coordinates, while `LOCATION` carries the plain-text shopping mall name and address. Location inclusion must be off by default. When enabled, require manual branch selection from a generic branch identifier, address, and coordinates loaded from a static JSON file. Do not include the generic branch identifier in ICS event content.
 Offer separate downloads for the generated employee ICS files. ZIP creation and batch-download features are not required unless this spec is later updated to request them.
 
 Visualization of parsed Sheet1.csv would be welcome.

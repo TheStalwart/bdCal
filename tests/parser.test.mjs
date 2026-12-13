@@ -12,6 +12,20 @@ const appSource = await readFile(new URL("../app.js", import.meta.url), "utf8");
 const readme = await readFile(new URL("../README.md", import.meta.url), "utf8");
 const spec = await readFile(new URL("../SPEC.md", import.meta.url), "utf8");
 const logoSvg = await readFile(new URL("../logo.svg", import.meta.url), "utf8");
+const branches = JSON.parse(await readFile(new URL("../branches.json", import.meta.url), "utf8"));
+
+test("provides generic branch identifiers with scraped addresses and valid coordinates", () => {
+  assert.equal(branches.length, 19);
+  assert.ok(branches.some((branch) => branch.id === "Daugavpils"));
+  assert.equal(new Set(branches.map((branch) => branch.id)).size, branches.length);
+  assert.ok(branches.every((branch) =>
+    /^\p{Lu}[\p{L}\p{N}-]*$/u.test(branch.id) &&
+    typeof branch.address === "string" && branch.address.trim().length > 0 &&
+    Number.isFinite(branch.latitude) && branch.latitude >= -90 && branch.latitude <= 90 &&
+    Number.isFinite(branch.longitude) && branch.longitude >= -180 && branch.longitude <= 180));
+  assert.ok(branches.some((branch) =>
+    branch.id === "Saga" && branch.address === "Rīga: t/c Sāga (Biķeru iela 4, Ulbroka)"));
+});
 
 test("uses the calendar 92 mark in the header and as the favicon", () => {
   assert.match(pageHtml, /<link rel="icon" href="\.\/logo\.svg" type="image\/svg\+xml">/u);
@@ -96,6 +110,10 @@ test("treats supported leave and no-shift markers as non-shift days", () => {
 test("provides Latvian and English UI translations with interpolated values", () => {
   assert.equal(translate("heading", {}, "lv"), "Darba grafiks kalendārā");
   assert.equal(translate("heading", {}, "en"), "Work schedule to calendar");
+  assert.equal(translate("includeLocation", {}, "lv"), "Iekļaut filiāles atrašanās vietu");
+  assert.equal(translate("includeLocation", {}, "en"), "Include branch location");
+  assert.equal(translate("branchRequired", {}, "lv"), "Lai iekļautu atrašanās vietu, izvēlieties filiāli.");
+  assert.equal(translate("branchRequired", {}, "en"), "Choose a branch to include its location.");
   assert.equal(translate("privacyStrong", {}, "lv"), "Visi dati paliek šajā ierīcē.");
   assert.equal(translate("privacyStrong", {}, "en"), "All data stays on this device.");
   assert.equal(
@@ -172,6 +190,32 @@ test("generated ICS uses configured event title, Latvian filename, and Riga time
   assert.doesNotMatch(contents, /Synthetic 1|Worker 1|SYNTH1|00001/u);
   assert.equal(createFilename(employee, selection), "Synthetic 1 Worker 1 - Jūlijs 2026.ics");
   assert.equal((contents.match(/BEGIN:VEVENT/gu) ?? []).length, employee.shifts.length);
+});
+
+test("adds optional GEO coordinates and escaped branch address to every event", () => {
+  assert.match(pageHtml, /<input id="include-location" type="checkbox" disabled>/u);
+  assert.match(pageHtml, /<select id="branch-location" disabled>/u);
+  assert.doesNotMatch(pageHtml.match(/<input id="include-location"[^>]*>/u)?.[0] ?? "", /\bchecked\b/u);
+  const employee = { rowNumber: 1, shifts: [{ day: 1, startHour: 10, endHour: 14 }, { day: 2, startHour: 12, endHour: 16 }] };
+  const selection = { year: 2026, month: 7 };
+  const stamp = new Date("2026-07-06T12:00:00Z");
+  const withoutLocation = createIcs(employee, selection, "Shift", stamp);
+  const withLocation = createIcs(employee, selection, "Shift", stamp, {
+    id: "Saga", address: "Rīga: t/c Sāga (Biķeru iela 4, Ulbroka)",
+    latitude: 56.9506569, longitude: 24.2537793,
+  });
+  assert.doesNotMatch(withoutLocation, /^GEO:/mu);
+  assert.doesNotMatch(withoutLocation, /^LOCATION:/mu);
+  const events = withLocation.split("BEGIN:VEVENT").slice(1);
+  assert.equal(events.length, employee.shifts.length);
+  assert.ok(events.every((event) =>
+    event.includes("GEO:56.9506569;24.2537793\r\n") &&
+    event.includes("LOCATION:Rīga: t/c Sāga (Biķeru iela 4\\, Ulbroka)\r\n")));
+  assert.doesNotMatch(withLocation, /Saga/iu);
+  assert.throws(
+    () => createIcs(employee, selection, "Shift", stamp, { address: "Place", latitude: 91, longitude: 0 }),
+    /Invalid branch location/u,
+  );
 });
 
 test("ICS text is escaped and content lines are folded within the RFC octet limit", () => {

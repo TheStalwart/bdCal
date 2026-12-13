@@ -92,6 +92,22 @@
           <small data-i18n="eventNameHint">Šis nosaukums tiks izmantots katram maiņas notikumam.</small>
         </div>
       </div>
+      <div class="settings-grid location-settings">
+        <div class="field">
+          <label class="checkbox-label" for="include-location">
+            <input id="include-location" type="checkbox" disabled>
+            <span data-i18n="includeLocation">Iekļaut filiāles atrašanās vietu</span>
+          </label>
+          <small data-i18n="includeLocationHint">Pēc izvēles pievieno filiāles adresi un koordinātas katram kalendāra notikumam.</small>
+        </div>
+        <div class="field">
+          <label for="branch-location" data-i18n="branchLocation">Filiāle</label>
+          <select id="branch-location" disabled>
+            <option value="" data-i18n="chooseBranch">Izvēlieties filiāli</option>
+          </select>
+        </div>
+      </div>
+      <p id="branch-data-status" class="field-status" role="status" hidden data-i18n="branchDataLoadFailed">Filiāļu atrašanās vietas nav pieejamas.</p>
     </section>
 
     <div id="message" class="message" role="status" aria-live="polite" hidden></div>

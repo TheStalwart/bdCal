@@ -1,0 +1,21 @@
+[
+  { "id": "Akropole", "address": "Rīga: t/c Akropole Rīga (Latgales iela 257)", "latitude": 56.9243903, "longitude": 24.1738687 },
+  { "id": "Aleja", "address": "Rīga: t/c Aleja (Vienības gatve 194a)", "latitude": 56.8967248, "longitude": 24.0782353 },
+  { "id": "Alfa", "address": "Rīga: t/c Akropole Alfa (Brīvības gatve 372)", "latitude": 56.9825626, "longitude": 24.2015967 },
+  { "id": "Bauska", "address": "Bauska: t/c «Rimi Bauska» (Pionieru iela 2)", "latitude": 56.405968, "longitude": 24.1891097 },
+  { "id": "Daugavpils", "address": "Daugavpils: t/c «Ditton nams» (Cietokšņa iela 60)", "latitude": 55.8737824, "longitude": 26.5175178 },
+  { "id": "Domina", "address": "Rīga: t/c Domina (Ieriķu iela 3)", "latitude": 56.966449, "longitude": 24.1607861 },
+  { "id": "Jelgava", "address": "Jelgava: t/c «Vivo centrs» (Katoļu iela 18)", "latitude": 56.647468, "longitude": 23.726443 },
+  { "id": "Lielmaņi", "address": "Mārupe: Centrālā noliktava. E-veikals un serviss (“Lielmaņi”, Mārupes pag., Mārupes nov)", "latitude": 56.92275, "longitude": 24.011861 },
+  { "id": "Liepaja", "address": "Liepāja: t/c «Rietumu centrs» (Jaunā Ostmala 3/5)", "latitude": 56.5147801, "longitude": 21.0151755 },
+  { "id": "Ogre", "address": "Ogre: t/c «Dauga» (Rīgas iela 23)", "latitude": 56.8167004, "longitude": 24.5824472 },
+  { "id": "Olimpia", "address": "Rīga: i/c Olimpia (Āzenes iela 5)", "latitude": 56.949609, "longitude": 24.083861 },
+  { "id": "Origo", "address": "Rīga: t/c Origo (Stacijas laukums 4)", "latitude": 56.94736, "longitude": 24.12115 },
+  { "id": "Saga", "address": "Rīga: t/c Sāga (Biķeru iela 4, Ulbroka)", "latitude": 56.9506569, "longitude": 24.2537793 },
+  { "id": "Saldus", "address": "Saldus: t/c «Akvārijs» (Striķu iela 10c)", "latitude": 56.6650805, "longitude": 22.4950793 },
+  { "id": "Spice", "address": "Rīga: t/c Spice Life (Jaunmoku iela 13)", "latitude": 56.931685, "longitude": 24.039751 },
+  { "id": "Talsi", "address": "Talsi: t/c «Jāņa centrs» (Rīgas iela 8)", "latitude": 57.2384499, "longitude": 22.5849047 },
+  { "id": "Valmiera", "address": "Valmiera: t/c «Valleta» (Rīgas iela 4)", "latitude": 57.5386862, "longitude": 25.4235087 },
+  { "id": "Ventspils", "address": "Ventspils: t/c «Tobago» (Lielais prospekts 3/5)", "latitude": 57.3877608, "longitude": 21.5801689 },
+  { "id": "XLSala", "address": "Liepāja: t/c «XL Sala» (Klaipēdas iela 62)", "latitude": 56.4918, "longitude": 21.00429 }
+]

@@ -16,6 +16,9 @@ server, or saved by the app. Employee names are shown in the local preview and
 used in download filenames. Employee names and personal codes are not included
 in calendar event content. If employee names are duplicated, the first part of
 the personal code may be used locally to distinguish their filenames.
+Branch locations are opt-in: enable the location option and choose a branch to
+add its address and coordinates to each event. Location is off by default, and
+the generic branch identifier is not written to the calendar.
 
 ## Use
 
@@ -36,7 +39,8 @@ the personal code may be used locally to distinguish their filenames.
    columns in the file are offered.
 5. Optionally edit the calendar event name. It is used as the title of each
    shift event.
-6. Review the parsed schedule and download each employee's `.ics` file.
+6. Optionally enable branch locations and select the schedule's branch.
+7. Review the parsed schedule and download each employee's `.ics` file.
 
 The source site's “Save as...” menu is no longer available. The bookmarklet
 reads the displayed Jspreadsheet 5.0.0 data and downloads it as tab-delimited UTF-8
@@ -45,7 +49,15 @@ text with a BOM and CRLF line endings, named exactly `Sheet1.csv`.
 The app creates no empty calendar files for employees without shifts. Calendar
 events use the `Europe/Riga` time zone. If a scheduled time is ambiguous or
 does not exist because of a daylight-saving transition, the app reports the
-problem and does not generate files.
+problem and does not generate files. When enabled, the chosen branch's
+coordinates are included on every event using `GEO`, and its plain-text name
+and address from the contacts page are included in `LOCATION`.
+Google Calendar reproducibly ignores `GEO` when importing ICS files, so that
+property alone does not provide a usable location there. Both fields are
+included for compatibility: `GEO` is the structured coordinate property, and
+`LOCATION` provides the human-readable location for clients that use free-form
+text to identify places and offer map links. The generic branch identifiers,
+addresses, and coordinates are loaded from `branches.json`.
 
 ## Input file
 
@@ -61,8 +73,11 @@ anonymized fixture used for development and tests.
 
 ## Run and test locally
 
-No build step, server, package installation, or framework is required. Open
-`index.html` in a modern browser to run the app locally.
+No build step, package installation, or framework is required. Serve the
+directory with a static web server (for example, `python3 -m http.server`) and
+open `http://localhost:8000/` in a modern browser. Serving the files is needed
+for the browser to load the branch-location JSON; no application backend is
+used.
 
 Run the automated tests with Node.js:
 

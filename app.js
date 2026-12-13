@@ -34,6 +34,12 @@ const translations = {
     matchingMonths: "Pieejami tikai tie mēneši, kuru dienu skaits atbilst failā norādītajam.",
     eventName: "Kalendāra notikuma nosaukums",
     eventNameHint: "Šis nosaukums tiks izmantots katram maiņas notikumam.",
+    includeLocation: "Iekļaut filiāles atrašanās vietu",
+    includeLocationHint: "Pēc izvēles pievieno filiāles adresi un koordinātas katram kalendāra notikumam.",
+    branchLocation: "Filiāle",
+    chooseBranch: "Izvēlieties filiāli",
+    branchRequired: "Lai iekļautu atrašanās vietu, izvēlieties filiāli.",
+    branchDataLoadFailed: "Filiāļu atrašanās vietas nav pieejamas. Pārbaudiet, vai lietotne tiek atvērta, izmantojot tīmekļa serveri.",
     reviewStep: "02 · PĀRSKATS UN LEJUPIELĀDE",
     previewHeading: "Grafika priekšskatījums",
     summaryCounts: "Darbinieku skaits: {employees} · Maiņu skaits: {shifts}",
@@ -110,6 +116,12 @@ const translations = {
     matchingMonths: "Only months whose calendar length matches the file are available.",
     eventName: "Calendar event name",
     eventNameHint: "Used as the title for every shift event.",
+    includeLocation: "Include branch location",
+    includeLocationHint: "Optionally adds the branch address and coordinates to every calendar event.",
+    branchLocation: "Branch",
+    chooseBranch: "Choose a branch",
+    branchRequired: "Choose a branch to include its location.",
+    branchDataLoadFailed: "Branch locations are unavailable. Check that the app is opened through a web server.",
     reviewStep: "02 · REVIEW & DOWNLOAD",
     previewHeading: "Schedule preview",
     summaryCounts: "Employees: {employees} · Shifts: {shifts}",
@@ -578,8 +590,13 @@ function makeUid() {
   return `${Date.now()}-${randomPart}@bdcal.local`;
 }
 
-function createIcs(employee, selection, eventName, stamp = new Date()) {
+function createIcs(employee, selection, eventName, stamp = new Date(), location = null) {
   if (!eventName.trim()) throw new ScheduleError("eventNameRequired");
+  if (location && (!Number.isFinite(location.latitude) || location.latitude < -90 || location.latitude > 90 ||
+      !Number.isFinite(location.longitude) || location.longitude < -180 || location.longitude > 180 ||
+      typeof location.address !== "string" || !location.address.trim())) {
+    throw new TypeError("Invalid branch location");
+  }
   for (const shift of employee.shifts) {
     ensureRepresentable(employee, shift.day, shift.startHour, selection);
     ensureRepresentable(employee, shift.day, shift.endHour, selection);
@@ -602,6 +619,10 @@ function createIcs(employee, selection, eventName, stamp = new Date()) {
       `DTSTART;TZID=${TIME_ZONE}:${dateStart}`,
       `DTEND;TZID=${TIME_ZONE}:${dateEnd}`,
       `SUMMARY:${escapeText(eventName)}`,
+      ...(location ? [
+        `GEO:${location.latitude};${location.longitude}`,
+        `LOCATION:${escapeText(location.address)}`,
+      ] : []),
       "END:VEVENT",
     );
   }
@@ -735,6 +756,8 @@ function applyLanguage(language) {
   document.querySelectorAll("[data-i18n]").forEach((node) => {
     node.textContent = translate(node.dataset.i18n);
   });
+  const branchPlaceholder = element("branch-location").querySelector('option[value=""]');
+  if (branchPlaceholder) branchPlaceholder.textContent = translate("chooseBranch");
   document.querySelectorAll("[data-i18n-aria-label]").forEach((node) => {
     node.setAttribute("aria-label", translate(node.dataset.i18nAriaLabel));
   });
@@ -780,6 +803,7 @@ function populateMonthPicker(schedule) {
 
 const currentUrls = new Set();
 let activeSchedule = null;
+let branchLocations = [];
 let fileReadSequence = 0;
 let eventNameRenderTimer = null;
 let loadedFileName = "";
@@ -800,12 +824,25 @@ function renderDownloads() {
 
   const selected = selectionFromValue(element("month-year").value);
   const eventName = element("event-name").value;
+  const includeLocation = element("include-location").checked;
+  const selectedBranchId = element("branch-location").value;
   if (!selected) {
     displayMessage("noMatchingSelection", {}, true);
     return;
   }
   if (!eventName.trim()) {
     displayMessage("eventNameRequired", {}, true);
+    return;
+  }
+  if (includeLocation && !selectedBranchId) {
+    displayMessage("branchRequired", {}, true);
+    return;
+  }
+  const location = includeLocation
+    ? branchLocations.find((branch) => branch.id === selectedBranchId)
+    : null;
+  if (includeLocation && !location) {
+    displayMessage("branchRequired", {}, true);
     return;
   }
 
@@ -823,7 +860,7 @@ function renderDownloads() {
     const stamp = new Date();
     const outputFiles = employeesWithShifts.map((employee) => ({
       employee,
-      contents: createIcs(employee, selected, eventName, stamp),
+      contents: createIcs(employee, selected, eventName, stamp, location),
       filename: createFilename(employee, selected),
     }));
     for (const file of outputFiles) {
@@ -905,6 +942,12 @@ function initialize() {
   });
   const bookmarkletLink = element("bookmarklet-drag");
   bookmarkletLink.addEventListener("click", (event) => event.preventDefault());
+  void loadBranchLocations();
+  element("include-location").addEventListener("change", () => {
+    element("branch-location").disabled = !element("include-location").checked || branchLocations.length === 0;
+    renderDownloads();
+  });
+  element("branch-location").addEventListener("change", renderDownloads);
   const filePicker = document.querySelector(".file-picker");
   element("schedule-file").addEventListener("change", (event) => {
     void handleFile(event.currentTarget.files?.[0]);
@@ -949,6 +992,42 @@ function initialize() {
     }, 500);
   });
   window.addEventListener("pagehide", () => clearDownloadUrls(currentUrls), { once: true });
+}
+
+async function loadBranchLocations() {
+  const includeLocation = element("include-location");
+  const branchPicker = element("branch-location");
+  const status = element("branch-data-status");
+  try {
+    const response = await fetch("./branches.json");
+    if (!response.ok) throw new Error(`Branch data request failed: ${response.status}`);
+    const locations = await response.json();
+    if (!Array.isArray(locations) || locations.length === 0 ||
+        locations.some((branch) => typeof branch.id !== "string" ||
+          !/^\p{Lu}[\p{L}\p{N}-]*$/u.test(branch.id) ||
+          typeof branch.address !== "string" || !branch.address.trim() ||
+          !Number.isFinite(branch.latitude) || branch.latitude < -90 || branch.latitude > 90 ||
+          !Number.isFinite(branch.longitude) || branch.longitude < -180 || branch.longitude > 180)) {
+      throw new Error("Branch data has an invalid format");
+    }
+    branchLocations = locations;
+    const chooseBranch = document.createElement("option");
+    chooseBranch.value = "";
+    chooseBranch.dataset.i18n = "chooseBranch";
+    chooseBranch.textContent = translate("chooseBranch");
+    branchPicker.replaceChildren(chooseBranch);
+    for (const branch of branchLocations) {
+      const option = document.createElement("option");
+      option.value = branch.id;
+      option.textContent = branch.id;
+      branchPicker.append(option);
+    }
+    includeLocation.disabled = false;
+  } catch {
+    status.hidden = false;
+    includeLocation.disabled = true;
+    branchPicker.disabled = true;
+  }
 }
 
 if (typeof document !== "undefined") initialize();
