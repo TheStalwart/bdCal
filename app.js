@@ -264,7 +264,7 @@ function parseSchedule(input) {
   }
 
   const dailyChecksums = summary.slice(3, 3 + dayCount).map((value, dayIndex) =>
-    parseNonNegativeInteger(value, "contextDailyChecksum", { day: dayIndex + 1 }));
+    value === "" ? 0 : parseNonNegativeInteger(value, "contextDailyChecksum", { day: dayIndex + 1 }));
   const grandTotalChecksum = parseNonNegativeInteger(summary.at(-1), "contextGrandChecksum");
   const dailyComputed = Array(dayCount).fill(0);
   const seenNames = new Map();

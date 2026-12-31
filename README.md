@@ -65,7 +65,9 @@ Although named `Sheet1.csv`, the file is tab-delimited UTF-8 text. The app
 validates its structure, shift entries, and employee, daily, and grand-total
 hour checksums before enabling downloads. Empty cells and the `X`, `A`, `S`,
 `SB`, `TA`, `BA`, `PA`, `O`, and `0` markers indicate no shift. Personal-code
-fields may be empty. Invalid input blocks all calendar file generation.
+fields may be empty. A daily checksum may also be blank when the computed
+hours for that day are zero; blank daily checksums for days with shifts fail
+validation. Invalid input blocks all calendar file generation.
 
 Use the real schedule only in the browser; it contains sensitive employee
 information and must not be committed. `fixtures/Sheet1.example.csv` is the

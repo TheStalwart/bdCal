@@ -57,9 +57,12 @@ test("parses the synthetic schedule and validates all checksums", () => {
   assert.equal(schedule.dayCount, 31);
   assert.equal(schedule.employees.length, 9);
   assert.equal(schedule.employees.filter((employee) => employee.shifts.length === 0).length, 1);
+  assert.equal(schedule.dailyHours.at(-1), 0);
+  const summaryRow = fixture.replace(/^\uFEFF/u, "").split(/\r?\n/u).at(-1).split("\t");
+  assert.equal(summaryRow.at(-2), "");
   assert.equal(schedule.grandTotalHours, 1882);
   assert.equal(schedule.dailyHours.reduce((sum, hours) => sum + hours, 0), 1882);
-  assert.deepEqual(schedule.employees.map((employee) => employee.monthlyHours), [296, 355, 296, 270, 240, 209, 152, 64, 0]);
+  assert.deepEqual(schedule.employees.map((employee) => employee.monthlyHours), [286, 352, 281, 257, 237, 199, 150, 120, 0]);
   assert.equal(schedule.employees.at(-1).shifts.length, 0);
 });
 
@@ -152,6 +155,47 @@ test("rejects whitespace-only day cells", () => {
   cells[3] = " ";
   rows[0] = cells.join("\t");
   assert.throws(() => parseSchedule(rows.join("\n")), /Invalid day entry/u);
+});
+
+test("accepts a blank daily checksum only when that day has no shifts", () => {
+  const rows = fixture.replace(/^\uFEFF/u, "").split(/\r?\n/u).map((row) => row.split("\t"));
+  const summaryIndex = rows.findIndex((row) => row[0] === "Stundas dienā");
+  const dayIndex = 0;
+  let removedHours = 0;
+
+  for (const row of rows.slice(0, summaryIndex)) {
+    const shift = row[3 + dayIndex];
+    const match = /^(\d{1,2})-(\d{1,2})$/u.exec(shift);
+    if (match) {
+      const duration = Number(match[2]) - Number(match[1]);
+      const creditedHours = duration > 6 ? duration - 1 : duration;
+      removedHours += creditedHours;
+      row[row.length - 1] = String(Number(row.at(-1)) - creditedHours);
+    }
+    row[3 + dayIndex] = "";
+  }
+
+  const summary = rows[summaryIndex];
+  summary[3 + dayIndex] = "";
+  summary[summary.length - 1] = String(Number(summary.at(-1)) - removedHours);
+  const schedule = parseSchedule(rows.map((row) => row.join("\t")).join("\n"));
+  assert.equal(schedule.dailyHours[dayIndex], 0);
+
+  const badOtherDay = rows.map((row) => [...row]);
+  badOtherDay[summaryIndex][4] = String(Number(badOtherDay[summaryIndex][4]) + 1);
+  assert.throws(
+    () => parseSchedule(badOtherDay.map((row) => row.join("\t")).join("\n")),
+    /Daily checksum mismatch for day 2/u,
+  );
+
+  const blankForShiftDay = fixture.replace(/^\uFEFF/u, "").split(/\r?\n/u);
+  const summaryRow = blankForShiftDay.at(-1).split("\t");
+  summaryRow[3] = "";
+  blankForShiftDay[blankForShiftDay.length - 1] = summaryRow.join("\t");
+  assert.throws(
+    () => parseSchedule(blankForShiftDay.join("\n")),
+    /Daily checksum mismatch for day 1/u,
+  );
 });
 
 test("rejects malformed or inconsistent input and checksum mismatches", () => {
